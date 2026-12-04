@@ -1,11 +1,8 @@
-// -------------------------------------------------------------------------
-/**
- * Usage: java GraphProject <init-hash-size> <command-file>
- *
- * @author {Your Name Here}
- * @version {Put Something Here}
- *
- */
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 
 /*
  * On my honor:
@@ -35,19 +32,14 @@
  * - Regarding the use of generative AI tools or other
  *   assistance, I declare ONE of the following:
  *
- *   OPTION 1: No Assistance
- *
- *   I have not used any assistance for this assignment
- *   beyond the resources explicitly permitted by the
- *   course policies.
- *
  *   OPTION 2: Assistance Disclosure
  *
  *   During the preparation of this assignment,
- *   [student name] used [tool name] in [specific parts
- *   of the assignment] for [specific purpose].
+ *   Yaswanth Uppalapati and Jai Sundaram used Claude Code and Codex in the
+ *   project for assistance in implementation, debugging, and assistance
+ *   with concepts + structure.
  *
- *   After using this tool, I/we reviewed and edited
+ *   After using this tool, we reviewed and edited
  *   the content as needed to ensure its accuracy and
  *   take full responsibility for the submitted work
  *   in relation to grading.
@@ -62,13 +54,82 @@
  *   academic integrity policies.
  */
 
+/**
+ * Read a command file and manage a database of artists and songs.
+ * Usage: {@code java GraphProject <init-hash-size> <command-file>}
+ *
+ * @author Yaswanth Uppalapati
+ * @author Jai Sundaram
+ * @version 2026.12.03
+ */
 public class GraphProject
 {
+    /** Required number of command-line arguments. */
+    private static final int ARGUMENT_COUNT = 2;
+
+    /** Create an application entry point. */
+    public GraphProject()
+    {
+        // The database is created when main processes the command line.
+    }
+
+
     /**
+     * Process the command file using the requested initial hash size.
      * @param args
      *     Command line parameters
+     * @throws IOException if the command file cannot be read
      */
-    public static void main(String[] args) {
-        // This is the main file for the program.
+    public static void main(String[] args) throws IOException
+    {
+        if (args.length != ARGUMENT_COUNT)
+        {
+            System.out.println("Usage: java GraphProject <initHashSize> "
+                + "<commandFile>");
+            return;
+        }
+        // Initial capacity parsed from the first command-line argument.
+        int capacity;
+        try
+        {
+            capacity = Integer.parseInt(args[0]);
+        }
+        catch (NumberFormatException exception)
+        {
+            // Invalid numeric input is reported without opening the file.
+            System.out.println("Initial hash size must be a positive integer.");
+            return;
+        }
+        if (capacity < 1)
+        {
+            System.out.println("Initial hash size must be a positive integer.");
+            return;
+        }
+        // Reader closes even if processing or reading fails.
+        try (BufferedReader reader = Files.newBufferedReader(Paths.get(args[1]),
+            StandardCharsets.UTF_8))
+        {
+            processCommands(reader, capacity);
+        }
+    }
+
+
+    /**
+     * Read commands from either a file reader or an in-memory test reader.
+     * @param reader source of command lines
+     * @param capacity initial size of both hash tables
+     * @throws IOException if reading a command fails
+     */
+    static void processCommands(BufferedReader reader, int capacity)
+        throws IOException
+    {
+        // Database shared by all commands in this invocation.
+        SongsDB database = new SongsDB(capacity);
+        // Current command; null marks the end of the input.
+        String command;
+        while ((command = reader.readLine()) != null)
+        {
+            database.process(command);
+        }
     }
 }
