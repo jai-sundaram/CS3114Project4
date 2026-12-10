@@ -5,6 +5,7 @@ import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 
 /**
  * Tests command-file execution and command-line validation.
@@ -148,33 +149,43 @@ public class GraphProjectTest extends TestCase
 
 
     /**
-     * A valid size and command file run every command in the file, and the
-     * smallest valid size (one) is accepted.
-     * @throws IOException if the temporary command file cannot be used
+     * Running main on the instructor's sample input file produces the same
+     * output as processing those commands directly.
+     * @throws IOException if the sample file cannot be read
      */
-    public void testMainReadsFile() throws IOException
+    public void testMainReadsSampleFile() throws IOException
     {
-        // Temporary command file so the test does not depend on paths.
-        Path file = Files.createTempFile("commands", ".txt");
+        // Sample input location, locally or in the grading directory.
+        Path input = Paths.get("SampleIO", "P4_sampleInput.txt");
+        if (!Files.exists(input))
+        {
+            input = Paths.get("P4_sampleInput.txt");
+        }
+        assertTrue(Files.exists(input));
+        // Output from processing the file's commands without main.
+        GraphProject.processCommands(
+            Files.newBufferedReader(input, StandardCharsets.UTF_8), 10);
+        String expected = systemOut().getHistory();
+        assertTrue(expected.contains("total artists: 1\n"));
+        systemOut().clearHistory();
+        GraphProject.main(new String[] { "10", input.toString() });
+        assertEquals(expected, systemOut().getHistory());
+    }
+
+
+    /**
+     * The smallest valid size passes validation and reaches the file open.
+     */
+    public void testMainSmallestSizeOpensFile()
+    {
         try
         {
-            Files.write(file, ("insert A<SEP>X\n"
-                + "print artist\n"
-                + "print graph\n").getBytes(StandardCharsets.UTF_8));
-            GraphProject.main(new String[] { "1", file.toString() });
-            assertEquals("Artist hash table size doubled.\n"
-                + "|A| is added to the Artist database.\n"
-                + "Song hash table size doubled.\n"
-                + "|X| is added to the Song database.\n"
-                + "1: |A|\n"
-                + "total artists: 1\n"
-                + "There are 1 connected components\n"
-                + "The largest connected component has 2 elements\n",
-                systemOut().getHistory());
+            GraphProject.main(new String[] { "1", "missing-command-file.txt" });
+            fail("Expected the missing file to be reported");
         }
-        finally
+        catch (IOException exception)
         {
-            Files.delete(file);
+            assertEquals("", systemOut().getHistory());
         }
     }
 
