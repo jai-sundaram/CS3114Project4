@@ -2,6 +2,9 @@ import student.TestCase;
 import java.io.IOException;
 import java.io.BufferedReader;
 import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 /**
  * Tests command-file execution and command-line validation.
@@ -141,6 +144,38 @@ public class GraphProjectTest extends TestCase
             + "Usage: java GraphProject <initHashSize> <commandFile>\n"
             + "Usage: java GraphProject <initHashSize> <commandFile>\n",
             systemOut().getHistory());
+    }
+
+
+    /**
+     * A valid size and command file run every command in the file, and the
+     * smallest valid size (one) is accepted.
+     * @throws IOException if the temporary command file cannot be used
+     */
+    public void testMainReadsFile() throws IOException
+    {
+        // Temporary command file so the test does not depend on paths.
+        Path file = Files.createTempFile("commands", ".txt");
+        try
+        {
+            Files.write(file, ("insert A<SEP>X\n"
+                + "print artist\n"
+                + "print graph\n").getBytes(StandardCharsets.UTF_8));
+            GraphProject.main(new String[] { "1", file.toString() });
+            assertEquals("Artist hash table size doubled.\n"
+                + "|A| is added to the Artist database.\n"
+                + "Song hash table size doubled.\n"
+                + "|X| is added to the Song database.\n"
+                + "1: |A|\n"
+                + "total artists: 1\n"
+                + "There are 1 connected components\n"
+                + "The largest connected component has 2 elements\n",
+                systemOut().getHistory());
+        }
+        finally
+        {
+            Files.delete(file);
+        }
     }
 
 
